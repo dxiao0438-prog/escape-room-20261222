@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Night Post Office — Escape Room</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#070b18;color:#f5ead2;font-family:Georgia,'Times New Roman',serif;min-height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#stage{position:relative;width:1280px;height:720px;flex:0 0 auto;transform-origin:center center;background:#101a33;border-radius:10px;overflow:hidden;box-shadow:0 24px 80px #000c}
+svg.scene{position:absolute;inset:0;width:1280px;height:720px}
+#hud{position:absolute;top:0;left:0;right:0;height:74px;display:flex;align-items:center;gap:18px;padding:10px 22px;background:linear-gradient(180deg,#050914e8,#05091488 70%,transparent);z-index:5;pointer-events:none}
+#hud h1{font-size:31px;letter-spacing:1px;color:#ffd98a;text-shadow:0 2px 10px #000}
+#hud .sub{font-size:15px;color:#cfe0ff;font-style:italic}
+#hud .sp{flex:1}
+.pill{background:#0d1730d9;border:1px solid #d9a84e88;border-radius:999px;padding:7px 16px;font-size:18px;color:#ffe9b8;white-space:nowrap}
+#locks{display:flex;gap:8px}
+.lockbadge{background:#0d1730d9;border:1px solid #d9a84e88;border-radius:12px;padding:6px 11px;font-size:15px;color:#ffd98a;text-align:center;line-height:1.15}
+.lockbadge.done{border-color:#7ee2a0;color:#a9f2c0}
+.hot{position:absolute;z-index:4;background:transparent;border:2px solid transparent;border-radius:14px;cursor:pointer;color:transparent}
+.hot:hover,.hot:focus-visible{border-color:#ffd166;background:#ffd16622;outline:none;box-shadow:0 0 0 3px #ffd16644,0 0 28px #ffd16655}
+.hot .tip{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);background:#0b1226f2;border:1px solid #d9a84e;color:#ffe9b8;font:600 16px Georgia,serif;padding:6px 12px;border-radius:999px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s}
+.hot:hover .tip,.hot:focus-visible .tip{opacity:1}
+#msg{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);z-index:6;background:#0b1226e8;border:1px solid #d9a84e99;color:#fff3d6;font-size:19px;padding:9px 20px;border-radius:999px;max-width:760px;text-align:center;box-shadow:0 8px 30px #000a}
+#inv{position:absolute;left:0;right:0;bottom:0;height:78px;z-index:6;display:flex;align-items:center;gap:14px;padding:10px 22px;background:linear-gradient(0deg,#050914f2,#0a1328e0);border-top:1px solid #d9a84e66}
+#inv .lab{font-size:16px;letter-spacing:2px;color:#d9a84e}
+.slot{width:190px;height:56px;border:1.5px dashed #8fa3c866;border-radius:12px;display:flex;align-items:center;gap:10px;padding:6px 12px;color:#93a7cc;font-size:16px;background:#ffffff08}
+.slot.full{border-style:solid;border-color:#d9a84e;color:#ffe9b8;background:#ffd16614;cursor:pointer}
+.slot .ic{font-size:30px;line-height:1}
+.slot small{display:block;color:#b9c9ea;font-size:12.5px}
+#hint{margin-left:auto;font-size:15.5px;color:#b9c9ea;font-style:italic;text-align:right;max-width:330px}
+#panel{position:absolute;z-index:8;top:84px;right:26px;width:472px;max-height:552px;overflow:auto;background:linear-gradient(165deg,#fff7e0,#f3dfae);color:#33240f;border:3px solid #8a5a1d;border-radius:18px;padding:22px 24px;box-shadow:0 22px 60px #000c;display:none}
+#panel.open{display:block;animation:pop .22s ease}
+@keyframes pop{from{transform:translateY(10px) scale(.98);opacity:0}}
+#panel h2{font-size:28px;margin-bottom:6px;color:#5b3a10}
+#panel p{font-size:19px;line-height:1.45;margin:8px 0}
+#panel .big{font-size:44px;font-weight:bold;letter-spacing:3px;text-align:center;background:#33240f;color:#ffd98a;border-radius:12px;padding:10px;margin:12px 0;font-family:'Courier New',monospace}
+#panel .clue{background:#fffdf4;border:1.5px solid #c9a35c;border-radius:12px;padding:12px 16px;margin:10px 0;font-size:19px;line-height:1.5}
+#panel .clue b{color:#8a3b12}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.keypad button,.btn{font:700 23px Georgia,serif;padding:9px 0;border-radius:12px;border:2px solid #8a5a1d;background:linear-gradient(180deg,#fffdf4,#ecd9a8);color:#4a2f0c;cursor:pointer}
+.keypad button:hover,.btn:hover{background:#ffd98a}
+.btn{width:100%;margin-top:10px;font-size:20px;padding:12px}
+.btn.primary{background:linear-gradient(180deg,#b3541e,#8a3b12);color:#fff3d6;border-color:#5b2408}
+.shake{animation:shk .4s}
+@keyframes shk{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+#dialWrap{text-align:center;margin:10px 0}
+#dial{width:210px;height:210px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#5b6b86,#232f47 65%,#141d30);border:6px solid #c9a35c;position:relative;box-shadow:inset 0 0 34px #000,0 12px 30px #0007;cursor:pointer}
+#dialNum{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 74px 'Courier New',monospace;color:#ffd98a;text-shadow:0 3px 12px #000}
+#dialPtr{position:absolute;left:50%;top:6px;width:6px;height:34px;margin-left:-3px;background:#ff5d47;border-radius:3px;transform-origin:3px 99px}
+.dots{font-size:30px;letter-spacing:10px;text-align:center;color:#8a5a1d}
+#win{position:absolute;inset:0;z-index:9;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 78% 42%,#cfe6ff33,transparent 42%),#05091466}
+#win.open{display:flex}
+#winCard{background:linear-gradient(165deg,#fff7e0,#f0d9a0);color:#33240f;border:3px solid #d9a84e;border-radius:22px;padding:34px 52px;text-align:center;box-shadow:0 30px 80px #000d;animation:pop .3s ease}
+#winCard h2{font-size:46px;color:#5b3a10}
+#winCard .grade{font-size:92px;font-weight:bold;color:#b3541e;line-height:1.05}
+#winCard p{font-size:22px;margin:6px 0}
+#winCard .btn{width:280px}
+.flash{animation:fl .7s}
+@keyframes fl{0%{filter:brightness(1.9)}100%{filter:brightness(1)}}
+</style></head>
+<body>
+<div id="stage">
+<svg class="scene" viewBox="0 0 1280 720" aria-label="A moonlit night post office">
+<defs>
+<linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d2c52"/><stop offset=".62" stop-color="#16233f"/><stop offset="1" stop-color="#101a30"/></linearGradient>
+<linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b4423"/><stop offset="1" stop-color="#3c2412"/></linearGradient>
+<linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a6735"/><stop offset="1" stop-color="#5f3c1c"/></linearGradient>
+<linearGradient id="doorG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#274b5c"/><stop offset=".5" stop-color="#35657a"/><stop offset="1" stop-color="#1e3d4c"/></linearGradient>
+<radialGradient id="lampGlow"><stop offset="0" stop-color="#ffd98a" stop-opacity=".85"/><stop offset=".45" stop-color="#ffbe5c" stop-opacity=".28"/><stop offset="1" stop-color="#ffbe5c" stop-opacity="0"/></radialGradient>
+<radialGradient id="moonGlow"><stop offset="0" stop-color="#eaf4ff" stop-opacity=".9"/><stop offset="1" stop-color="#bcd8ff" stop-opacity="0"/></radialGradient>
+<linearGradient id="openSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1836"/><stop offset="1" stop-color="#33507e"/></linearGradient>
+</defs>
+<rect width="1280" height="520" fill="url(#wall)"/>
+<rect y="520" width="1280" height="200" fill="url(#floor)"/>
+<g stroke="#00000033" stroke-width="3"><path d="M0 560H1280M0 606H1280M0 656H1280"/><path d="M180 520L90 720M470 520L430 720M760 520L800 720M1040 520L1140 720"/></g>
+<ellipse cx="600" cy="648" rx="360" ry="46" fill="#7a2436"/><ellipse cx="600" cy="648" rx="330" ry="38" fill="none" stroke="#d9a84e" stroke-width="3" stroke-dasharray="10 8"/>
+<!-- window with moon -->
+<g><rect x="56" y="104" width="212" height="272" rx="10" fill="#0a1730" stroke="#8a5a1d" stroke-width="10"/>
+<circle cx="216" cy="162" r="62" fill="url(#moonGlow)"/><circle cx="216" cy="162" r="31" fill="#f4ecd2"/><circle cx="204" cy="152" r="7" fill="#ddd2ae"/><circle cx="228" cy="174" r="5" fill="#ddd2ae"/>
+<g fill="#fff"><circle cx="96" cy="140" r="2.6"/><circle cx="140" cy="196" r="2"/><circle cx="104" cy="262" r="2.4"/><circle cx="196" cy="300" r="2"/><circle cx="238" cy="238" r="2.4"/><circle cx="150" cy="330" r="2"/></g>
+<path d="M56 300 Q130 258 190 292 T268 282 V376 H56Z" fill="#12244a"/>
+<path d="M162 104V376M56 240H268" stroke="#8a5a1d" stroke-width="8"/>
+<polygon points="268,150 620,520 430,520 268,330" fill="#bcd8ff" opacity=".10"/></g>
+<!-- poster clue -->
+<g><rect x="300" y="118" width="168" height="212" rx="6" fill="#f3dfae" stroke="#8a5a1d" stroke-width="4" transform="rotate(-2 384 224)"/>
+<g transform="rotate(-2 384 224)" text-anchor="middle" font-family="Georgia,serif">
+<text x="384" y="158" font-size="21" font-weight="bold" fill="#8a3b12">LAST POST</text>
+<text x="384" y="196" font-size="17" fill="#4a2f0c">Night Route</text>
+<text x="384" y="248" font-size="58" font-weight="bold" fill="#33240f">11</text>
+<text x="384" y="284" font-size="19" fill="#4a2f0c">Box <tspan font-size="30" font-weight="bold" fill="#8a3b12">47</tspan></text>
+<text x="384" y="312" font-size="14.5" font-style="italic" fill="#6b4a1d">no stamp, no story</text></g></g>
+<!-- stopped clock 11:47 -->
+<g><circle cx="566" cy="196" r="86" fill="#f7ecd0" stroke="#8a5a1d" stroke-width="11"/>
+<circle cx="566" cy="196" r="70" fill="none" stroke="#c9a35c" stroke-width="2"/>
+<g font-family="Georgia,serif" font-size="21" font-weight="bold" fill="#33240f" text-anchor="middle">
+<text x="566" y="146">12</text><text x="622" y="204">3</text><text x="566" y="262">6</text><text x="510" y="204">9</text></g>
+<line x1="566" y1="196" x2="540" y2="158" stroke="#33240f" stroke-width="9" stroke-linecap="round"/>
+<line x1="566" y1="196" x2="524" y2="240" stroke="#8a3b12" stroke-width="6" stroke-linecap="round"/>
+<circle cx="566" cy="196" r="9" fill="#8a3b12"/>
+<rect x="512" y="288" width="108" height="30" rx="8" fill="#0b1226" stroke="#d9a84e"/>
+<text x="566" y="310" text-anchor="middle" font-family="Courier New,monospace" font-size="20" font-weight="bold" fill="#ffd98a">11:47</text></g>
+<!-- parcel shelves -->
+<g><rect x="690" y="112" width="252" height="268" rx="8" fill="#3a2812"/>
+<g fill="url(#wood)"><rect x="690" y="192" width="252" height="12"/><rect x="690" y="278" width="252" height="12"/><rect x="690" y="368" width="252" height="12"/></g>
+<g font-family="Georgia,serif" font-size="14" fill="#4a2f0c" text-anchor="middle">
+<g><rect x="706" y="140" width="66" height="52" fill="#c99a5b"/><path d="M706 166H772M739 140V192" stroke="#8a5a1d" stroke-width="3"/><rect x="720" y="152" width="38" height="17" fill="#fff7e0"/><text x="739" y="165">PARIS</text></g>
+<g><rect x="784" y="128" width="58" height="64" fill="#b4834a"/><path d="M784 160H842M813 128V192" stroke="#7a4d1c" stroke-width="3"/><rect x="794" y="146" width="38" height="17" fill="#fff7e0"/><text x="813" y="159">OSLO</text></g>
+<g><rect x="852" y="146" width="72" height="46" fill="#d8ae72"/><rect x="868" y="158" width="40" height="17" fill="#fff7e0"/><text x="888" y="171">KYOTO</text></g>
+<g><rect x="710" y="228" width="80" height="50" fill="#d8ae72"/><path d="M710 253H790" stroke="#8a5a1d" stroke-width="3"/><rect x="728" y="240" width="44" height="17" fill="#fff7e0"/><text x="750" y="253">FRAGILE</text></g>
+<g><rect x="802" y="216" width="54" height="62" fill="#c99a5b"/><rect x="810" y="238" width="38" height="17" fill="#fff7e0"/><text x="829" y="251">LIMA</text></g>
+<g><rect x="866" y="232" width="62" height="46" fill="#b4834a"/><rect x="878" y="244" width="38" height="17" fill="#fff7e0"/><text x="897" y="257">CAIRO</text></g>
+<g><rect x="714" y="316" width="62" height="52" fill="#b4834a"/><rect x="726" y="332" width="38" height="17" fill="#fff7e0"/><text x="745" y="345">DELHI</text></g>
+<g><rect x="788" y="306" width="74" height="62" fill="#c99a5b"/><path d="M788 337H862M825 306V368" stroke="#8a5a1d" stroke-width="3"/><rect x="804" y="322" width="42" height="17" fill="#fff7e0"/><text x="825" y="335">MADRID</text></g>
+<g><rect x="874" y="322" width="54" height="46" fill="#d8ae72"/><rect x="882" y="334" width="38" height="17" fill="#fff7e0"/><text x="901" y="347">SEOUL</text></g></g></g>
+<!-- hanging lamp -->
+<line x1="566" y1="0" x2="566" y2="66" stroke="#0b1226" stroke-width="6"/>
+<circle cx="566" cy="120" r="190" fill="url(#lampGlow)"/>
+<path d="M512 104 L620 104 L592 62 L540 62Z" fill="#1e4d3b" stroke="#d9a84e" stroke-width="3"/>
+<circle cx="566" cy="112" r="17" fill="#ffe2a0"/>
+<!-- counter + drawer -->
+<g><rect x="250" y="452" width="520" height="34" rx="8" fill="#a9743d"/>
+<rect x="268" y="486" width="484" height="132" fill="url(#wood)"/>
+<g stroke="#00000040" stroke-width="3"><path d="M268 530H752M268 574H752M430 486V618M590 486V618"/></g>
+<rect id="drawerBox" x="452" y="496" width="196" height="72" rx="8" fill="#7c5227" stroke="#d9a84e" stroke-width="3"/>
+<circle cx="550" cy="532" r="13" fill="#2b2f38" stroke="#ffd98a" stroke-width="3"/><text id="drawerLock" x="550" y="540" text-anchor="middle" font-size="17" fill="#ffd98a">🔒</text>
+<text x="550" y="592" text-anchor="middle" font-family="Georgia,serif" font-size="16" fill="#ffe9b8">CODE DRAWER</text>
+<!-- scale, letters, magnifier on counter -->
+<g><rect x="300" y="428" width="86" height="24" rx="5" fill="#2b2f38"/><line x1="343" y1="428" x2="343" y2="392" stroke="#c9a35c" stroke-width="6"/><ellipse cx="343" cy="388" rx="46" ry="11" fill="#c9a35c"/><rect x="316" y="362" width="54" height="26" fill="#f3dfae" transform="rotate(-5 343 375)"/></g>
+<g transform="rotate(-7 668 436)"><rect x="622" y="416" width="92" height="42" fill="#fff7e0" stroke="#c9a35c"/><path d="M622 416L668 446L714 416" fill="none" stroke="#c9a35c" stroke-width="3"/><circle cx="698" cy="430" r="9" fill="#b3541e"/></g>
+<g id="magSvg"><circle cx="408" cy="430" r="19" fill="#bcd8ff55" stroke="#d9a84e" stroke-width="6"/><line x1="422" y1="444" x2="444" y2="464" stroke="#8a5a1d" stroke-width="9" stroke-linecap="round"/></g>
+<rect x="472" y="414" width="30" height="38" fill="#8a3b12"/><rect x="480" y="404" width="14" height="14" fill="#ffd98a"/><circle cx="487" cy="404" r="16" fill="url(#lampGlow)"/></g>
+<!-- red mailbox -->
+<g><rect x="96" y="470" width="104" height="150" rx="16" fill="#a52a22"/><path d="M96 486a52 40 0 0 1 104 0Z" fill="#c23a2e"/>
+<rect x="114" y="508" width="68" height="13" rx="6" fill="#2b0f0c"/>
+<text x="148" y="562" text-anchor="middle" font-family="Georgia,serif" font-size="19" font-weight="bold" fill="#ffe9b8">POST</text>
+<rect x="122" y="578" width="52" height="26" fill="#fff7e0"/><text x="148" y="596" text-anchor="middle" font-size="13" fill="#8a3b12" font-family="Georgia,serif">11 · 47</text></g>
+<!-- safe -->
+<g><rect x="800" y="452" width="158" height="168" rx="14" fill="#232f47" stroke="#5b6b86" stroke-width="5"/>
+<rect x="818" y="470" width="122" height="132" rx="10" fill="none" stroke="#c9a35c" stroke-width="3"/>
+<circle cx="879" cy="528" r="40" fill="#141d30" stroke="#c9a35c" stroke-width="6"/>
+<g stroke="#ffd98a" stroke-width="4"><path d="M879 496V512M847 528H863M911 528H895M879 560V544"/></g>
+<circle cx="879" cy="528" r="10" fill="#c9a35c"/>
+<text id="safeLock" x="879" y="596" text-anchor="middle" font-size="20" fill="#ffd98a">🔒 SAFE</text></g>
+<!-- back door, three locks -->
+<g id="doorG2">
+<rect x="1006" y="118" width="216" height="502" rx="10" fill="#0a1730"/>
+<g id="doorOpenArt" style="display:none"><rect x="1016" y="128" width="196" height="482" fill="url(#openSky)"/>
+<circle cx="1150" cy="205" r="58" fill="url(#moonGlow)"/><circle cx="1150" cy="205" r="29" fill="#f4ecd2"/>
+<g fill="#fff"><circle cx="1050" cy="180" r="2.6"/><circle cx="1090" cy="260" r="2"/><circle cx="1180" cy="320" r="2.4"/><circle cx="1064" cy="380" r="2"/></g>
+<polygon points="1016,610 1212,610 1160,430 1070,430" fill="#d9e8ff" opacity=".28"/>
+<path d="M1016 520Q1114 470 1212 516V610H1016Z" fill="#16294d"/></g>
+<g id="doorClosedArt"><rect x="1016" y="128" width="196" height="482" fill="url(#doorG)"/>
+<g stroke="#122a36" stroke-width="5"><path d="M1065 128V610M1114 128V610M1163 128V610"/></g>
+<rect x="1040" y="158" width="148" height="96" rx="8" fill="#0a1730" stroke="#d9a84e" stroke-width="4"/>
+<circle cx="1152" cy="196" r="19" fill="#f4ecd2"/><g fill="#fff"><circle cx="1072" cy="186" r="2.4"/><circle cx="1106" cy="224" r="2"/></g>
+<text x="1114" y="292" text-anchor="middle" font-family="Georgia,serif" font-size="21" font-weight="bold" fill="#ffd98a">BACK DOOR</text>
+<g font-size="30" text-anchor="middle"><text id="doorLock1" x="1062" y="360">🔒</text><text id="doorLock2" x="1114" y="360">🔒</text><text id="doorLock3" x="1166" y="360">🔑</text></g>
+<circle cx="1184" cy="442" r="13" fill="#d9a84e"/><rect x="1168" y="486" width="32" height="46" rx="7" fill="#c9a35c"/><circle cx="1184" cy="502" r="7" fill="#33240f"/><rect x="1181" y="502" width="6" height="16" fill="#33240f"/></g>
+<rect x="1006" y="118" width="216" height="502" rx="10" fill="none" stroke="#8a5a1d" stroke-width="10"/></g>
+<rect x="286" y="70" width="430" height="40" rx="10" fill="#0b1226cc" stroke="#d9a84e88"/>
+<text x="501" y="98" text-anchor="middle" font-family="Georgia,serif" font-size="24" letter-spacing="4" fill="#ffd98a">✉ NIGHT POST OFFICE ✉</text>
+</svg>
+<div id="hud"><div><h1>The Night Post Office</h1><div class="sub">夜班邮局密室 · one room, three locks, last post at dawn</div></div><div class="sp"></div>
+<div id="locks"><div class="lockbadge" id="b1">🔒 Drawer<br>code</div><div class="lockbadge" id="b2">🔒 Safe<br>dial</div><div class="lockbadge" id="b3">🔑 Back door<br>key</div></div>
+<div class="pill">⏱ <span id="timer">00:00</span></div><div class="pill">Moves <span id="moves">0</span></div></div>
+<div id="hotspots"></div>
+<div id="msg">The night clerk locked you in. Find the clues in plain sight — start with the clock and the poster.</div>
+<aside id="panel"></aside>
+<div id="inv"><span class="lab">INVENTORY<br>物品栏</span><div id="slots" style="display:flex;gap:14px"></div>
+<div id="hint">Click glowing objects · keyboard works in every lock<br>Esc closes a close-up</div></div>
+<div id="win"><div id="winCard"><h2>🌙 You escaped!</h2><div class="grade" id="grade">S</div>
+<p id="winStats">Time 02:47 · Moves 18</p><p>The last post leaves without you —<br>you walk home under the moon.</p>
+<button class="btn primary" onclick="location.search=''">↻ Play again 再来一次</button></div></div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const S={drawer:false,safe:false,door:false,mag:false,letter:false,key:false,moves:0,secs:0,code:'',dial:0,seq:[],panel:null,won:false};
+const CODE='1147', SEQ=[7,19,4];
+let AC=null;
+function beep(f,d=.09,type='sine',g=.12,when=0){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),v=AC.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,AC.currentTime+when);v.gain.exponentialRampToValueAtTime(.001,AC.currentTime+when+d);o.connect(v).connect(AC.destination);o.start(AC.currentTime+when);o.stop(AC.currentTime+when+d+.02)}catch(e){}}
+const sClick=()=>beep(660,.06,'triangle',.08), sBad=()=>{beep(160,.18,'sawtooth',.07);beep(120,.22,'sawtooth',.07,.08)},
+sUnlock=()=>{[523,659,784,1046].forEach((f,i)=>beep(f,.16,'triangle',.13,i*.09))},
+sWin=()=>{[523,659,784,1046,1318].forEach((f,i)=>beep(f,.3,'triangle',.14,i*.13))};
+function msg(t){$('msg').textContent=t}
+function bump(){S.moves++;$('moves').textContent=S.moves}
+setInterval(()=>{if(!S.won){S.secs++;$('timer').textContent=fmt(S.secs)}},1000);
+const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+function fit(){const k=Math.min(innerWidth/1280,innerHeight/720);$('stage').style.transform='scale('+k+')'}
+addEventListener('resize',fit);fit();
+const ITEMS=[['mag','🔍','Magnifier','放大镜 · small print'],['letter','✉️','Sealed Letter','信件 · safe clue'],['key','🗝️','Brass Key','黄铜钥匙 · back door']];
+function renderInv(){
+ $('slots').innerHTML=ITEMS.map(([k,ic,n,d])=>S[k]
+  ?`<div class="slot full" data-item="${k}" title="Click to use"><span class="ic">${ic}</span><span>${n}<small>${d}</small></span></div>`
+  :`<div class="slot"><span class="ic" style="opacity:.35">·</span><span>empty<small>not found yet</small></span></div>`).join('');
+ document.querySelectorAll('[data-item]').forEach(el=>el.onclick=()=>useItem(el.dataset.item));
+ $('b1').className='lockbadge'+(S.drawer?' done':'');$('b1').innerHTML=(S.drawer?'✅':'🔒')+' Drawer<br>code';
+ $('b2').className='lockbadge'+(S.safe?' done':'');$('b2').innerHTML=(S.safe?'✅':'🔒')+' Safe<br>dial';
+ $('b3').className='lockbadge'+(S.door?' done':'');$('b3').innerHTML=(S.door?'✅':'🔑')+' Back door<br>key';
+ $('drawerLock').textContent=S.drawer?'✅':'🔒';
+ $('safeLock').textContent=(S.safe?'✅':'🔒')+' SAFE';
+ $('doorLock1').textContent=S.drawer?'✅':'🔒';$('doorLock2').textContent=S.safe?'✅':'🔒';$('doorLock3').textContent=S.door?'✅':'🔑';
+ $('magSvg').style.display=S.mag?'none':'';
+}
+function useItem(k){bump();sClick();
+ if(k==='letter')openPanel('letter');
+ else if(k==='key')openPanel('door');
+ else msg('Through the magnifier, tiny print everywhere gets honest. Try the poster and the mailbox.');}
+const HOT=[
+ ['window',52,100,220,282,'Moonlit window 窗'],['poster',296,112,176,224,'Last-post poster 海报'],
+ ['clock',474,104,184,222,'Stopped clock 挂钟'],['shelf',686,106,260,282,'Parcel shelves 包裹架'],
+ ['counter',246,446,528,178,'Counter & code drawer 柜台抽屉'],['mailbox',90,440,116,186,'Red mailbox 邮筒'],
+ ['safe',794,446,170,180,'Iron safe 保险柜'],['door',1000,112,228,514,'Back door — three locks 后门']];
+$('hotspots').innerHTML=HOT.map(([k,x,y,w,h,t])=>
+ `<button class="hot" data-hot="${k}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px" aria-label="${t}"><span class="tip">${t}</span></button>`).join('');
+document.querySelectorAll('[data-hot]').forEach(el=>el.onclick=()=>{bump();sClick();openPanel(el.dataset.hot)});
+function panel(html){const p=$('panel');p.innerHTML=html+'<button class="btn" onclick="closePanel()">Close ✕ (Esc)</button>';p.classList.add('open')}
+function closePanel(){$('panel').classList.remove('open');S.panel=null}
+function openPanel(k){S.panel=k;
+ if(k==='window')panel(`<h2>🌙 Moonlit window</h2><p>Bars outside, moonlight inside. The street is empty and the dawn train whistles far away.</p><div class="clue">No way out here — but the light falls straight on the <b>poster</b> and the <b>stopped clock</b>. Clues hide in plain sight.</div>`);
+ else if(k==='poster')panel(`<h2>📌 Last-post poster</h2><div class="clue" style="text-align:center;font-size:24px">LAST POST<br>Night Route <b style="font-size:40px">11</b><br>Box <b style="font-size:40px">47</b><br><i>“no stamp, no story”</i></div><p>${S.mag?'🔍 Magnifier: pencilled underneath — <b>“route first, box second.”</b>':'Tiny pencil writing at the bottom… a magnifier would help.'}</p>`);
+ else if(k==='clock')panel(`<h2>🕰️ The stopped clock</h2><div class="big">11:47</div><p>Both hands froze at eleven forty-seven — the minute the night clerk turned the key and left.</p><div class="clue">Hour <b>11</b>, minute <b>47</b>. The poster says the same two numbers. Coincidence?</div>`);
+ else if(k==='shelf')panel(`<h2>📦 Parcel shelves</h2><p>Paris, Oslo, Kyoto, Lima, Cairo, Delhi, Madrid, Seoul… every parcel labelled, none of them yours.</p><div class="clue">One label is stamped <b>FRAGILE</b> in red. Remember that word — fragile things come <b>last</b>, handled gently.</div>`);
+ else if(k==='mailbox')panel(`<h2>📮 Red mailbox</h2><p>The slot is stuffed with yesterday's letters. A brass plate is screwed under POST:</p><div class="big">11 · 47</div><p>Route eleven, box forty-seven. The whole office repeats it.</p>`);
+ else if(k==='counter')drawerPanel();
+ else if(k==='safe')safePanel();
+ else if(k==='door')doorPanel();
+ else if(k==='letter')letterPanel();
+}
+function letterPanel(){panel(`<h2>✉️ Sealed letter</h2><p>Found in the code drawer, addressed to “whoever is locked in tonight”:</p>
+<div class="clue" style="font-size:22px">“Sort the safe like the parcels:<br><b>small</b> first, <b>large</b> second, <b>fragile</b> last.<br>Small is <b>7</b>. Large is <b>19</b>. Fragile is <b>4</b>.<br>Turn, press SET, turn again. — M.”</div>
+<p>The brass key sleeps inside the safe. Go turn the dial.</p>`)}
+function drawerPanel(){
+ if(S.drawer){panel(`<h2>🗄️ Code drawer — open</h2><p>Empty now, except for dust shaped like an envelope. The letter is in your inventory.</p>`);return}
+ if(!S.mag){S.mag=true;renderInv();msg('🔍 Picked up the magnifier from the counter. Now the drawer lock…')}
+ panel(`<h2>🔒 Lock 1 · Code drawer</h2>
+ <div class="clue">🕰️ Clock stopped at <b>11:47</b> &nbsp;·&nbsp; 📌 Poster: Route <b>11</b>, Box <b>47</b><br>Four digits, hiding in plain sight.</div>
+ <div class="big" id="codeDisp">${(S.code+'····').slice(0,4).split('').join(' ')}</div>
+ <div class="keypad">${[1,2,3,4,5,6,7,8,9,'⌫',0,'⏎'].map(d=>`<button onclick="pressKey('${d}')">${d}</button>`).join('')}</div>
+`);
+}
+function pressKey(d){bump();
+ if(d==='⌫')S.code=S.code.slice(0,-1);
+ else if(d==='⏎')return tryCode();
+ else if(S.code.length<4)S.code+=d;
+ beep(520+S.code.length*70,.06,'triangle',.09);
+ const el=$('codeDisp');if(el)el.textContent=(S.code+'····').slice(0,4).split('').join(' ');
+ if(S.code.length===4)tryCode();
+}
+function tryCode(){
+ if(S.code===CODE){S.drawer=true;S.letter=true;sUnlock();renderInv();
+  panel(`<h2>✅ Drawer open!</h2><p>The lock clicks — <b>1147</b>, route and box, hour and minute.</p>
+  <div class="clue">✉️ Inside: a <b>sealed letter</b> addressed to whoever is locked in tonight. It is in your inventory — click it to read.</div>
+  <button class="btn primary" onclick="openPanel('letter')">Read the letter ✉️</button>`);
+  msg('✅ Lock 1 open — you got the sealed letter.');}
+ else{sBad();const p=$('panel');p.classList.remove('shake');void p.offsetWidth;p.classList.add('shake');
+  msg('✗ Wrong code. The clock and the poster agree on two numbers…');S.code='';drawerPanel()}
+}
+function safePanel(){
+ if(S.safe){panel(`<h2>🔓 Iron safe — open</h2><p>Empty, warm, faintly smelling of stamps. The brass key is yours.</p>`);return}
+ if(!S.letter){panel(`<h2>🔒 Lock 2 · Iron safe</h2><p>A heavy dial, numbers 0–29, and three empty stops. Guessing would take all night.</p>
+  <div class="clue">The combination is written down somewhere in this room — behind the <b>first lock</b>.</div>`);return}
+ panel(`<h2>🔒 Lock 2 · Safe dial</h2>
+ <div class="clue">✉️ Letter: <b>small 7 → large 19 → fragile 4</b>.<br>Turn with ← → keys or the buttons, press SET at each number.</div>
+ <div id="dialWrap"><div id="dial" onclick="dialStep(1)"><div id="dialPtr"></div><div id="dialNum">${S.dial}</div></div></div>
+ <div class="dots">${SEQ.map((_,i)=>i<S.seq.length?'●':'○').join('')}</div>
+ <div style="display:flex;gap:10px"><button class="btn" onclick="dialStep(-1)">◀ −1</button>
+ <button class="btn primary" style="flex:1.4" onclick="dialSet()">SET ✓</button>
+ <button class="btn" onclick="dialStep(1)">+1 ▶</button></div>`);
+ paintDial();
+}
+function paintDial(){const n=$('dialNum'),p=$('dialPtr');if(n)n.textContent=S.dial;if(p)p.style.transform='rotate('+(S.dial*12)+'deg)'}
+function dialStep(d){bump();S.dial=(S.dial+d+30)%30;beep(300+S.dial*14,.05,'square',.05);paintDial()}
+function dialSet(){bump();const want=SEQ[S.seq.length];
+ if(S.dial===want){S.seq.push(S.dial);beep(880,.14,'triangle',.13);
+  if(S.seq.length===SEQ.length){S.safe=true;S.key=true;sUnlock();renderInv();
+   panel(`<h2>✅ Safe open!</h2><p>7 … 19 … 4 — small, large, fragile. The heavy door swings wide.</p>
+   <div class="clue">🗝️ Inside: a <b>brass key</b>, still warm from the lamp. One lock left — the back door.</div>
+   <button class="btn primary" onclick="openPanel('door')">Go to the back door 🗝️</button>`);
+   msg('✅ Lock 2 open — brass key in hand.');return}
+  msg('✓ Stop '+S.seq.length+' of 3 set. Keep turning…');safePanel()}
+ else{sBad();S.seq=[];const p=$('panel');p.classList.remove('shake');void p.offsetWidth;p.classList.add('shake');
+  msg('✗ The dial spins back to zero. Small, large, fragile — 7, 19, 4.');safePanel()}
+}
+function doorPanel(){
+ if(S.door)return win();
+ if(!S.key){panel(`<h2>🚪 Back door — three locks</h2>
+  <p>${S.drawer?'✅':'🔒'} Drawer code &nbsp; ${S.safe?'✅':'🔒'} Safe dial &nbsp; 🔑 Keyhole, empty</p>
+  <div class="clue">Moonlight leaks under the door. The brass key must be somewhere in this room — behind the locks before it.</div>`);return}
+ panel(`<h2>🗝️ Lock 3 · Brass key</h2><p>The key slides in like it was cut yesterday. One turn between you and the moonlit street.</p>
+ <button class="btn primary" onclick="unlockDoor()">Turn the key 🗝️</button>`);
+}
+function unlockDoor(){bump();S.door=true;sUnlock();renderInv();closePanel();
+ $('doorClosedArt').style.display='none';$('doorOpenArt').style.display='';
+ $('stage').classList.add('flash');setTimeout(win,650);msg('🌙 The back door swings open…')}
+function win(){if(S.won)return;S.won=true;sWin();closePanel();
+ if(!$('doorOpenArt').style.display||$('doorOpenArt').style.display==='none'){$('doorClosedArt').style.display='none';$('doorOpenArt').style.display=''}
+ const g=S.secs<=180?'S':S.secs<=300?'A':S.secs<=480?'B':'C';
+ $('grade').textContent=g;$('winStats').textContent='Time '+fmt(S.secs)+' · Moves '+S.moves+' · Grade '+g;
+ $('win').classList.add('open');msg('🌙 You escaped the Night Post Office!')}
+addEventListener('keydown',e=>{
+ if(e.key==='Escape')return closePanel();
+ if(S.panel==='counter'&&!S.drawer){if(/^[0-9]$/.test(e.key))pressKey(e.key);
+  else if(e.key==='Backspace')pressKey('⌫');else if(e.key==='Enter')pressKey('⏎')}
+ else if(S.panel==='safe'&&S.letter&&!S.safe){if(e.key==='ArrowLeft')dialStep(-1);
+  else if(e.key==='ArrowRight')dialStep(1);else if(e.key==='Enter'||e.key===' ')dialSet()}
+});
+renderInv();
+// Deterministic screenshot states: ?shot=1..4
+(function(){
+ const shot=new URLSearchParams(location.search).get('shot');
+ if(!shot)return;
+ if(shot==='1'){S.mag=true;S.secs=42;S.moves=3;renderInv();
+  msg('One room, three locks: drawer code → safe dial → brass key. Clues hide in plain sight.')}
+ else if(shot==='2'){S.mag=true;S.secs=95;S.moves=7;S.code='11';renderInv();openPanel('counter');
+  msg('Lock 1: the clock says 11:47, the poster says Route 11 · Box 47…')}
+ else if(shot==='3'){S.mag=true;S.drawer=true;S.letter=true;S.secs=168;S.moves=14;S.dial=7;S.seq=[7];renderInv();openPanel('safe');
+  msg('Lock 2: the letter says small 7 → large 19 → fragile 4.')}
+ else if(shot==='4'){S.mag=true;S.drawer=true;S.letter=true;S.safe=true;S.key=true;S.door=true;
+  S.secs=167;S.moves=18;renderInv();win()}
+ $('timer').textContent=fmt(S.secs);$('moves').textContent=S.moves;
+})();
+</script>
+</body></html>
